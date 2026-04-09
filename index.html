@@ -424,7 +424,7 @@
     const hero = document.getElementById('hero');
     const nameLine = document.getElementById('nameLine');
     const hint = document.getElementById('hint');
-    const controls = document.getElementById('controls');
+    const controlsPanel = document.getElementById('controls');
     const musicBtn = document.getElementById('musicBtn');
     const shareBtn = document.getElementById('shareBtn');
     const resetBtn = document.getElementById('resetBtn');
@@ -443,19 +443,24 @@
     renderer.toneMappingExposure = 1.2;
 
     const scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x0b0520, 0.025);
+    scene.fog = new THREE.FogExp2(0x0b0520, 0.025);
 
     const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
     camera.position.set(0, 2, 10);
 
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.enablePan = false;
-    controls.minDistance = 3;
-    controls.maxDistance = 15;
-    controls.maxPolarAngle = Math.PI * 0.55;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.5;
+    const orbitControls = THREE.OrbitControls
+      ? new THREE.OrbitControls(camera, renderer.domElement)
+      : { update: () => {} };
+    orbitControls.enableDamping = true;
+    orbitControls.enablePan = false;
+    orbitControls.minDistance = 3;
+    orbitControls.maxDistance = 15;
+    orbitControls.maxPolarAngle = Math.PI * 0.55;
+    orbitControls.autoRotate = true;
+    orbitControls.autoRotateSpeed = 0.5;
+    if (!THREE.OrbitControls) {
+      console.warn('OrbitControls failed to load; continuing without camera interactions.');
+    }
 
     // Enhanced Lighting
     const ambientLight = new THREE.AmbientLight(0x9a8cff, 0.6);
@@ -668,6 +673,13 @@
     particlesCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
 
     const sparkles = [];
+    const ambientParticles = Array.from({ length: 45 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.35,
+      size: 1 + Math.random() * 2
+    }));
 
     // Audio Context for music
     let audioContext;
@@ -719,13 +731,13 @@
       started = true;
 
       // Hide loading and intro
-      gsap.to(loading, { opacity: 0, duration: 0.8, onComplete: () => loading.classList.add('hidden') });
+      hideLoading();
       intro.classList.add('hidden');
 
       // Show celebration
       setTimeout(() => {
         hero.classList.add('visible');
-        controls.classList.add('visible');
+        controlsPanel.classList.add('visible');
         hint.classList.add('visible');
       }, 800);
 
@@ -894,13 +906,13 @@
       keyLight.position.x = Math.sin(time * 1.2) * 8;
       keyLight.position.z = Math.cos(time * 1.2) * 8;
       fillLight.position.x = Math.cos(time * 0.9) * -6;
-            rimLight.position.y = 8 + Math.sin(time * 0.8) * 2;
+      rimLight.position.y = 8 + Math.sin(time * 0.8) * 2;
 
       // Floor pulse
       floor.material.opacity = 0.6 + Math.sin(time * 2) * 0.2;
 
       // Controls update
-      controls.update();
+      orbitControls.update();
 
       // Render 3D
       renderer.render(scene, camera);
@@ -978,16 +990,41 @@
       }
     }
 
+    function updateParticles() {
+      particlesCtx.globalCompositeOperation = 'lighter';
+      particlesCtx.fillStyle = 'rgba(125, 220, 255, 0.5)';
+
+      for (const particle of ambientParticles) {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+
+        if (particle.x < 0 || particle.x > window.innerWidth) particle.vx *= -1;
+        if (particle.y < 0 || particle.y > window.innerHeight) particle.vy *= -1;
+
+        particlesCtx.beginPath();
+        particlesCtx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        particlesCtx.fill();
+      }
+
+      particlesCtx.globalCompositeOperation = 'source-over';
+    }
+
+    function hideLoading() {
+      if (loading.classList.contains('hidden')) return;
+      gsap.to(loading, {
+        opacity: 0,
+        duration: 0.8,
+        onComplete: () => loading.classList.add('hidden')
+      });
+    }
+
     // Loading sequence
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        gsap.to(loading, { 
-          opacity: 0, 
-          duration: 1, 
-          onComplete: () => loading.classList.add('hidden') 
-        });
-      }, 1500);
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(hideLoading, 300);
     });
+
+    // Fallback in case external assets are slow/blocked.
+    setTimeout(hideLoading, 3000);
 
     // Responsive resize
     window.addEventListener('resize', () => {
@@ -1006,6 +1043,10 @@
       particlesCanvas.width = width * window.devicePixelRatio;
       particlesCanvas.height = height * window.devicePixelRatio;
       particlesCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      ambientParticles.forEach((particle) => {
+        particle.x = Math.min(particle.x, width);
+        particle.y = Math.min(particle.y, height);
+      });
     });
 
     // Auto-focus input
