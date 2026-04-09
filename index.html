@@ -1,118 +1,451 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Happy Birthday!</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            background: black;
-            overflow: hidden;
-            font-family: 'Courier New', Courier, monospace;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Happy Birthday Celebration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pink: #ff4fbf;
+      --violet: #9b5dff;
+      --sky: #2ed7ff;
+      --gold: #ffd86f;
+      --glass: rgba(255, 255, 255, 0.12);
+      --text: #f8f8ff;
+    }
 
-        canvas {
-            display: block;
-        }
+    * { box-sizing: border-box; }
 
-        #overlay {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-            color: #ff69b4; /* Pink text like the video */
-            z-index: 10;
-        }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 20%, #281554 0%, #100a2c 45%, #05020f 100%);
+      font-family: 'Outfit', sans-serif;
+      color: var(--text);
+    }
 
-        .message {
-            font-size: 5rem;
-            font-weight: bold;
-            text-shadow: 0 0 10px #ff69b4;
-            display: none;
-            animation: fadeIn 1.5s;
-        }
+    #three-canvas,
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
 
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-    </style>
+    #fx-canvas { pointer-events: none; }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      z-index: 20;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+      background: linear-gradient(145deg, rgba(8, 5, 28, 0.85), rgba(18, 8, 40, 0.45));
+      backdrop-filter: blur(6px);
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .card {
+      width: min(640px, 92vw);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 26px;
+      padding: clamp(22px, 4vw, 40px);
+      background: linear-gradient(165deg, rgba(255,255,255,0.2), rgba(255,255,255,0.07));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(255, 255, 255, 0.08);
+      text-align: center;
+      animation: cardFloat 5s ease-in-out infinite;
+    }
+
+    @keyframes cardFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .title {
+      margin: 0;
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(2.7rem, 7vw, 5rem);
+      line-height: 1;
+      color: white;
+      text-shadow: 0 0 12px rgba(255, 105, 180, 0.9), 0 0 35px rgba(120, 85, 255, 0.7);
+    }
+
+    .subtitle {
+      margin: 14px 0 24px;
+      font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+      color: rgba(248, 248, 255, 0.9);
+      letter-spacing: 0.06em;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    input {
+      width: min(370px, 75vw);
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(8, 8, 30, 0.45);
+      color: white;
+      font-size: 1rem;
+      outline: none;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.3);
+    }
+
+    input::placeholder { color: rgba(255, 255, 255, 0.6); }
+
+    button {
+      border: none;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #180825;
+      background: linear-gradient(135deg, #ff8ad9, #ffd86f);
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(255, 95, 191, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 16px 26px rgba(255, 95, 191, 0.55); }
+
+    .hero {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .hero.visible { opacity: 1; }
+
+    .line1 {
+      margin: 0;
+      font-size: clamp(2.2rem, 6.8vw, 5.8rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, var(--gold), #ffffff, var(--pink), var(--sky));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 15px rgba(255, 146, 233, 0.9));
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+
+    .line2 {
+      margin: 2px 0 0;
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(2rem, 7.2vw, 5.4rem);
+      color: #fff;
+      text-shadow: 0 0 14px rgba(177, 151, 255, 0.95), 0 0 32px rgba(255, 82, 184, 0.8);
+    }
+
+    .line3 {
+      margin-top: 8px;
+      font-size: clamp(1rem, 2.7vw, 1.8rem);
+      letter-spacing: 0.09em;
+      color: rgba(255, 255, 255, 0.9);
+      text-transform: uppercase;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 14;
+      font-size: 0.87rem;
+      color: rgba(255, 255, 255, 0.72);
+      background: rgba(0, 0, 0, 0.25);
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    .hint.visible { opacity: 1; }
+  </style>
 </head>
 <body>
+  <canvas id="three-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
 
-    <div id="overlay">
-        <div id="count" class="message" style="display: block;">3</div>
-        <div id="m1" class="message">HAPPY</div>
-        <div id="m2" class="message">BIRTHDAY</div>
-        <div id="m3" class="message">TO YOU!</div>
+  <section id="intro" class="screen">
+    <div class="card">
+      <h1 class="title">Birthday Universe</h1>
+      <p class="subtitle">Enter her name to launch an amazing 3D birthday animation.</p>
+      <div class="input-row">
+        <input id="nameInput" type="text" maxlength="28" placeholder="Type girl's name..." autocomplete="off" />
+        <button id="startBtn">Start Magic ✨</button>
+      </div>
     </div>
+  </section>
 
-    <canvas id="matrix"></canvas>
+  <section id="hero" class="hero" aria-live="polite">
+    <h2 class="line1">Happy Birthday</h2>
+    <p id="nameLine" class="line2">Beautiful Girl</p>
+    <p class="line3">Wishing you joy, sparkle & infinite smiles</p>
+  </section>
 
-    <script>
-        const canvas = document.getElementById('matrix');
-        const ctx = canvas.getContext('2d');
+  <div id="hint" class="hint">Move your mouse / drag to orbit the 3D world</div>
 
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+  <script src="https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.162.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script>
+    const intro = document.getElementById('intro');
+    const startBtn = document.getElementById('startBtn');
+    const nameInput = document.getElementById('nameInput');
+    const hero = document.getElementById('hero');
+    const nameLine = document.getElementById('nameLine');
+    const hint = document.getElementById('hint');
 
-        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890@#$%^&*()";
-        const fontSize = 16;
-        const columns = canvas.width / fontSize;
-        const drops = Array(Math.floor(columns)).fill(1);
+    const canvas3d = document.getElementById('three-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
 
-        function drawMatrix() {
-            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b0520, 0.032);
 
-            ctx.fillStyle = "#444"; // Greyish code color
-            ctx.font = fontSize + "px arial";
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 1.7, 8);
 
-            for (let i = 0; i < drops.length; i++) {
-                const text = letters.charAt(Math.floor(Math.random() * letters.length));
-                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 4;
+    controls.maxDistance = 12;
+    controls.maxPolarAngle = Math.PI * 0.58;
 
-                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-                    drops[i] = 0;
-                }
-                drops[i]++;
-            }
+    scene.add(new THREE.AmbientLight(0x9a8cff, 0.8));
+
+    const keyLight = new THREE.PointLight(0xff7ed6, 2.4, 60);
+    keyLight.position.set(7, 5, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x46dcff, 2.1, 50);
+    rimLight.position.set(-7, 3, -5);
+    scene.add(rimLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(12, 100),
+      new THREE.MeshStandardMaterial({ color: 0x1b1133, metalness: 0.2, roughness: 0.3, side: THREE.DoubleSide })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2;
+    scene.add(floor);
+
+    const ringGroup = new THREE.Group();
+    scene.add(ringGroup);
+
+    function makeRing(radius, tube, color, y) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, tube, 22, 120),
+        new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.32,
+          metalness: 0.9,
+          roughness: 0.22
+        })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y;
+      ringGroup.add(ring);
+      return ring;
+    }
+
+    const rings = [
+      makeRing(2.2, 0.09, 0xff8fdf, 0.25),
+      makeRing(3.05, 0.1, 0x4ddfff, -0.2),
+      makeRing(3.95, 0.08, 0xffde73, 0.5)
+    ];
+
+    const balloons = [];
+    const balloonGeo = new THREE.SphereGeometry(0.28, 22, 22);
+    const colors = [0xff7fd1, 0x56deff, 0xffd869, 0xbc8dff, 0xff6f91];
+
+    for (let i = 0; i < 44; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: colors[i % colors.length],
+        emissive: colors[i % colors.length],
+        emissiveIntensity: 0.2,
+        metalness: 0.5,
+        roughness: 0.2
+      });
+      const b = new THREE.Mesh(balloonGeo, mat);
+      const angle = Math.random() * Math.PI * 2;
+      const spread = 2 + Math.random() * 4;
+      b.position.set(Math.cos(angle) * spread, -0.8 + Math.random() * 3.8, Math.sin(angle) * spread);
+      b.userData = {
+        speed: 0.2 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+        radius: spread
+      };
+      scene.add(b);
+      balloons.push(b);
+    }
+
+    const starsGeo = new THREE.BufferGeometry();
+    const starCount = 1800;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 22 * Math.sqrt(Math.random());
+      const theta = Math.random() * Math.PI * 2;
+      const y = (Math.random() - 0.5) * 13;
+      starPos[i * 3] = Math.cos(theta) * r;
+      starPos[i * 3 + 1] = y;
+      starPos[i * 3 + 2] = Math.sin(theta) * r;
+    }
+    starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starsGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0.85 })
+    );
+    scene.add(stars);
+
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fx = fxCanvas.getContext('2d');
+    let fxW = (fxCanvas.width = window.innerWidth * devicePixelRatio);
+    let fxH = (fxCanvas.height = window.innerHeight * devicePixelRatio);
+    fx.scale(devicePixelRatio, devicePixelRatio);
+
+    const confetti = Array.from({ length: 220 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight - window.innerHeight,
+      size: 2 + Math.random() * 5,
+      speedY: 0.8 + Math.random() * 2.4,
+      sway: Math.random() * Math.PI * 2,
+      speedX: 0.4 + Math.random() * 1.2,
+      hue: Math.floor(Math.random() * 360)
+    }));
+
+    function drawConfetti(t) {
+      fx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (const p of confetti) {
+        p.y += p.speedY;
+        p.x += Math.sin(t * 0.001 + p.sway) * p.speedX;
+
+        if (p.y > window.innerHeight + 20) {
+          p.y = -20;
+          p.x = Math.random() * window.innerWidth;
         }
 
-        // Logic for the Countdown and Message sequence
-        const count = document.getElementById('count');
-        const msgs = [document.getElementById('m1'), document.getElementById('m2'), document.getElementById('m3')];
-        
-        let timer = 3;
-        const interval = setInterval(() => {
-            timer--;
-            if (timer > 0) {
-                count.innerText = timer;
-            } else {
-                clearInterval(interval);
-                count.style.display = 'none';
-                showMessages(0);
-            }
-        }, 1000);
+        fx.fillStyle = `hsla(${p.hue}, 95%, 66%, 0.92)`;
+        fx.beginPath();
+        fx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fx.fill();
+      }
+    }
 
-        function showMessages(index) {
-            if (index < msgs.length) {
-                msgs[index].style.display = 'block';
-                setTimeout(() => {
-                    msgs[index].style.display = 'none';
-                    showMessages(index + 1);
-                }, 2000);
-            } else {
-                // Final state - show all or a cute GIF
-                document.body.innerHTML += '<div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color:white; font-size:2rem;">🎂✨❤️</div>';
-            }
-        }
+    let started = false;
 
-        setInterval(drawMatrix, 33);
-    </script>
+    function launchCelebration() {
+      if (started) return;
+      started = true;
+
+      const raw = nameInput.value.trim();
+      const safeName = raw ? raw : 'Beautiful Girl';
+      nameLine.textContent = safeName;
+
+      intro.classList.add('hidden');
+      hero.classList.add('visible');
+      hint.classList.add('visible');
+
+      gsap.fromTo('.line1', { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, ease: 'power3.out' });
+      gsap.fromTo('.line2', { y: 70, opacity: 0, scale: 0.8 }, { y: 0, opacity: 1, scale: 1, duration: 1.3, delay: 0.3, ease: 'back.out(1.7)' });
+      gsap.fromTo('.line3', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 1, delay: 0.7, ease: 'power3.out' });
+      gsap.to('.line2', { textShadow: '0 0 22px rgba(255,255,255,1), 0 0 45px rgba(255,113,201,1)', duration: 2, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+      gsap.to(camera.position, { z: 6.5, duration: 2.4, ease: 'power2.out' });
+      gsap.to(ringGroup.rotation, { y: Math.PI * 2, duration: 12, repeat: -1, ease: 'none' });
+
+      for (const [i, b] of balloons.entries()) {
+        gsap.to(b.scale, {
+          x: 1.35,
+          y: 1.35,
+          z: 1.35,
+          duration: 1.1,
+          delay: i * 0.02,
+          yoyo: true,
+          repeat: -1,
+          ease: 'sine.inOut'
+        });
+      }
+    }
+
+    startBtn.addEventListener('click', launchCelebration);
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') launchCelebration();
+    });
+
+    function animate(time) {
+      requestAnimationFrame(animate);
+
+      const t = time * 0.001;
+      stars.rotation.y = t * 0.03;
+      stars.rotation.x = Math.sin(t * 0.2) * 0.05;
+
+      rings[0].rotation.z = t * 0.8;
+      rings[1].rotation.z = -t * 0.65;
+      rings[2].rotation.z = t * 0.55;
+
+      balloons.forEach((b, i) => {
+        b.position.y += Math.sin(t * b.userData.speed + b.userData.phase) * 0.004;
+        b.position.x += Math.cos(t * 0.8 + i) * 0.0016;
+        b.position.z += Math.sin(t * 0.9 + i) * 0.0016;
+      });
+
+      keyLight.position.x = Math.sin(t * 1.3) * 6;
+      keyLight.position.z = Math.cos(t * 1.3) * 4;
+      rimLight.position.x = Math.cos(t * 1.1) * -6;
+
+      if (started) drawConfetti(time);
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate(0);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      fxCanvas.width = window.innerWidth * devicePixelRatio;
+      fxCanvas.height = window.innerHeight * devicePixelRatio;
+      fx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      fxW = fxCanvas.width;
+      fxH = fxCanvas.height;
+    });
+  </script>
 </body>
 </html>
-
