@@ -1,0 +1,1 @@
+# Static profile page image; no extra Python dependencies are required.
